@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Eine digitale Hochzeitskarte für Joline und Marvin.">
+  <meta name="theme-color" content="#f5ede4">
+  <title>Für Joline &amp; Marvin</title>
+
+  <style>
+    /* ================================================================
+       FARBEN & GRUNDEINSTELLUNGEN
+       Hier lassen sich die Farben der Karte besonders leicht anpassen.
+       ================================================================ */
+    :root {
+      --cream: #f8f2ea;
+      --cream-deep: #efe1d3;
+      --paper: rgba(255, 253, 249, 0.84);
+      --rose: #c98f8d;
+      --rose-light: #e7c3bf;
+      --rose-pale: #f3dedb;
+      --gold: #b89559;
+      --gold-light: #d8c08f;
+      --ink: #554844;
+      --ink-soft: #796963;
+      --white: #fffdfa;
+      --shadow: rgba(100, 69, 54, 0.14);
+      --serif: "Iowan Old Style", "Baskerville", "Times New Roman", serif;
+      --sans: "Avenir Next", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      overflow-x: hidden;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 14%, rgba(255, 255, 255, 0.9) 0 5%, transparent 25%),
+        radial-gradient(circle at 88% 12%, rgba(232, 194, 189, 0.42), transparent 28%),
+        radial-gradient(circle at 82% 87%, rgba(216, 192, 143, 0.2), transparent 28%),
+        linear-gradient(145deg, #fbf7f1 0%, var(--cream) 46%, #f1e3d8 100%);
+      background-size: 135% 135%, 145% 145%, 150% 150%, 125% 125%;
+      background-position: 0% 0%, 100% 0%, 100% 100%, 50% 50%;
+      background-attachment: fixed;
+      font-family: var(--sans);
+      font-size: 16px;
+      line-height: 1.7;
+      animation: background-breathe 18s ease-in-out infinite alternate;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      opacity: 0.34;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.055'/%3E%3C/svg%3E");
+    }
+
+    button {
+      font: inherit;
+    }
+
+    /* Dekorative Hintergrundlichter */
+    .ambient-orb {
+      position: fixed;
+      z-index: 0;
+      width: min(44vw, 580px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      filter: blur(18px);
+      opacity: 0.42;
+      pointer-events: none;
+      animation: orb-drift 16s ease-in-out infinite alternate;
+    }
+
+    .ambient-orb--one {
+      top: -18vw;
+      left: -12vw;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.94), rgba(243, 222, 219, 0.1) 68%);
+    }
+
+    .ambient-orb--two {
+      right: -17vw;
+      bottom: -22vw;
+      background: radial-gradient(circle, rgba(228, 193, 187, 0.5), rgba(248, 242, 234, 0) 70%);
+      animation-delay: -7s;
+    }
+
+    .ambient-orb--three {
+      top: 38%;
+      left: 42%;
+      width: min(31vw, 410px);
+      background: radial-gradient(circle, rgba(216, 192, 143, 0.24), rgba(255, 255, 255, 0) 70%);
+      animation-name: orb-drift-reverse;
+      animation-duration: 20s;
+      animation-delay: -11s;
+    }
+
+    /* Kleine, per JavaScript erzeugte Lichtpunkte */
+    .particles {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .particle {
+      position: absolute;
+      left: var(--x);
+      top: 108%;
+      width: var(--size);
+      height: var(--size);
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 0 12px rgba(216, 192, 143, 0.72);
+      opacity: 0;
+      animation: float-up var(--duration) linear var(--delay) infinite;
+    }
+
+    .particle--heart {
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      color: rgba(201, 143, 141, 0.32);
+      font-family: Georgia, serif;
+      font-size: var(--size);
+      line-height: 1;
+    }
+
+    .particle--heart::before {
+      content: "♡";
+    }
+
+    /* ================================================================
+       KARTENLAYOUT
+       ================================================================ */
+    .page-shell {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      min-height: 100vh;
+      place-items: center;
+      padding: clamp(22px, 5vw, 72px) 16px;
+    }
+
+    .wedding-card {
+      position: relative;
+      width: min(100%, 940px);
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      border-radius: clamp(28px, 5vw, 48px);
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.66), rgba(255, 252, 247, 0.38)),
+        var(--paper);
+      box-shadow:
+        0 30px 80px var(--shadow),
+        0 8px 24px rgba(100, 69, 54, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.86);
+      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px);
+      isolation: isolate;
+    }
+
+    .wedding-card::before {
+      content: "";
+      position: absolute;
+      inset: 16px;
+      z-index: -1;
+      border: 1px solid rgba(184, 149, 89, 0.18);
+      border-radius: clamp(20px, 4vw, 36px);
+      pointer-events: none;
+    }
+
+    .card-content {
+      position: relative;
+      display: grid;
+      justify-items: center;
+      padding: clamp(64px, 10vw, 116px) clamp(24px, 8vw, 96px) clamp(50px, 8vw, 88px);
+      text-align: center;
+    }
+
+    .botanical {
+      position: absolute;
+      width: clamp(150px, 24vw, 250px);
+      height: auto;
+      color: var(--gold);
+      opacity: 0.34;
+      pointer-events: none;
+    }
+
+    .botanical--left {
+      top: -18px;
+      left: -40px;
+      transform: rotate(-8deg);
+    }
+
+    .botanical--right {
+      right: -38px;
+      bottom: -22px;
+      transform: rotate(172deg);
+    }
+
+    .monogram {
+      position: relative;
+      display: grid;
+      width: 70px;
+      height: 70px;
+      margin-bottom: 26px;
+      place-items: center;
+      border: 1px solid rgba(184, 149, 89, 0.52);
+      border-radius: 50%;
+      color: var(--gold);
+      font-family: var(--serif);
+      font-size: 1.3rem;
+      letter-spacing: 0.08em;
+    }
+
+    .monogram::before,
+    .monogram::after {
+      content: "";
+      position: absolute;
+      width: 32px;
+      height: 1px;
+      top: 50%;
+      background: linear-gradient(90deg, transparent, var(--gold-light));
+    }
+
+    .monogram::before {
+      right: calc(100% + 12px);
+    }
+
+    .monogram::after {
+      left: calc(100% + 12px);
+      transform: rotate(180deg);
+    }
+
+    .eyebrow {
+      margin: 0 0 13px;
+      color: var(--gold);
+      font-size: clamp(0.67rem, 1.7vw, 0.78rem);
+      font-weight: 600;
+      letter-spacing: 0.31em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--ink);
+      font-family: var(--serif);
+      font-size: clamp(3.4rem, 10vw, 7.6rem);
+      font-weight: 400;
+      line-height: 0.88;
+      letter-spacing: -0.055em;
+    }
+
+    h1 .ampersand {
+      display: inline-block;
+      margin: 0 0.08em;
+      color: var(--rose);
+      font-size: 0.65em;
+      font-style: italic;
+      transform: translateY(-0.02em);
+    }
+
+    .headline {
+      max-width: 650px;
+      margin: clamp(30px, 5vw, 48px) 0 0;
+      color: var(--ink);
+      font-family: var(--serif);
+      font-size: clamp(1.65rem, 4vw, 2.65rem);
+      font-weight: 400;
+      line-height: 1.2;
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      width: min(250px, 62%);
+      margin: 30px 0;
+      color: var(--rose);
+      gap: 12px;
+    }
+
+    .divider::before,
+    .divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(184, 149, 89, 0.55));
+    }
+
+    .divider::after {
+      transform: rotate(180deg);
+    }
+
+    .divider span {
+      font-family: var(--serif);
+      font-size: 1.25rem;
+      line-height: 1;
+    }
+
+    .wish-details {
+      width: min(100%, 650px);
+      margin-top: 10px;
+    }
+
+    .wish-details > summary {
+      list-style: none;
+    }
+
+    .wish-details > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .wish-details > summary::marker {
+      content: "";
+    }
+
+    .wish-button {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: max-content;
+      max-width: 100%;
+      min-height: 58px;
+      margin: 0 auto;
+      padding: 15px 27px;
+      overflow: hidden;
+      border: 1px solid rgba(184, 149, 89, 0.52);
+      border-radius: 999px;
+      color: var(--white);
+      background: linear-gradient(135deg, #b98381, var(--rose));
+      box-shadow:
+        0 13px 30px rgba(201, 143, 141, 0.26),
+        inset 0 1px 0 rgba(255, 255, 255, 0.34);
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      transition: transform 220ms ease, box-shadow 220ms ease, background 220ms ease;
+      animation: button-glow 2.6s ease-in-out infinite;
+    }
+
+    .wish-button::before {
+      content: "";
+      position: absolute;
+      width: 80px;
+      height: 180%;
+      top: -40%;
+      left: -110px;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.38), transparent);
+      transform: rotate(18deg);
+      transition: left 650ms ease;
+    }
+
+    .wish-button:hover {
+      transform: translateY(-3px);
+      background: linear-gradient(135deg, #ad7776, #c78b89);
+      box-shadow:
+        0 17px 34px rgba(201, 143, 141, 0.34),
+        inset 0 1px 0 rgba(255, 255, 255, 0.34);
+    }
+
+    .wish-button:hover::before {
+      left: calc(100% + 40px);
+    }
+
+    .wish-button:focus-visible {
+      outline: 3px solid rgba(184, 149, 89, 0.34);
+      outline-offset: 5px;
+    }
+
+    .button-heart {
+      margin-left: 10px;
+      font-family: var(--serif);
+      font-size: 1.15rem;
+      transition: transform 300ms ease;
+    }
+
+    .wish-details[open] .button-heart {
+      transform: scale(1.2);
+    }
+
+    .wish-details[open] .wish-button {
+      animation: none;
+    }
+
+    /* Der persönliche Wunsch öffnet sich nach dem Klick */
+    .wish-reveal {
+      display: grid;
+      width: min(100%, 650px);
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition:
+        grid-template-rows 700ms cubic-bezier(0.2, 0.75, 0.25, 1),
+        opacity 450ms ease,
+        margin-top 700ms cubic-bezier(0.2, 0.75, 0.25, 1);
+    }
+
+    .wish-details[open] .wish-reveal {
+      grid-template-rows: 1fr;
+      margin-top: 34px;
+      opacity: 1;
+    }
+
+    .wish-reveal__inner {
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .wish-note {
+      position: relative;
+      margin: 0;
+      padding: clamp(26px, 5vw, 40px);
+      border: 1px solid rgba(184, 149, 89, 0.22);
+      border-radius: 26px;
+      color: var(--ink-soft);
+      background:
+        radial-gradient(circle at 8% 8%, rgba(255, 255, 255, 0.8), transparent 38%),
+        rgba(248, 238, 231, 0.68);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+      font-family: var(--serif);
+      font-size: clamp(1.08rem, 2.4vw, 1.3rem);
+      line-height: 1.75;
+    }
+
+    .wish-note::before {
+      content: "“";
+      position: absolute;
+      top: 4px;
+      left: 20px;
+      color: rgba(201, 143, 141, 0.28);
+      font-family: Georgia, serif;
+      font-size: 5rem;
+      line-height: 1;
+    }
+
+    .wish-note strong {
+      display: block;
+      margin-top: 13px;
+      color: var(--rose);
+      font-family: var(--sans);
+      font-size: 0.77rem;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .card-signoff {
+      margin: 28px 0 0;
+      color: var(--gold);
+      font-family: var(--serif);
+      font-size: 1.08rem;
+      font-style: italic;
+    }
+
+    /* Herzen, die beim Klick auf den Button aufsteigen */
+    .heart-burst {
+      position: fixed;
+      z-index: 20;
+      left: var(--left);
+      top: var(--top);
+      color: var(--heart-color);
+      font-family: Georgia, serif;
+      font-size: var(--heart-size);
+      line-height: 1;
+      pointer-events: none;
+      animation: heart-rise var(--heart-duration) cubic-bezier(0.18, 0.75, 0.3, 1) forwards;
+      filter: drop-shadow(0 5px 7px rgba(121, 105, 99, 0.13));
+    }
+
+    /* Sanftes Erscheinen der einzelnen Elemente */
+    .fade-up {
+      opacity: 0;
+      transform: translateY(16px);
+      animation: fade-up 900ms cubic-bezier(0.18, 0.75, 0.25, 1) forwards;
+      animation-delay: var(--enter-delay, 0ms);
+    }
+
+    @keyframes fade-up {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes background-breathe {
+      0% {
+        background-position: 0% 0%, 100% 0%, 100% 100%, 38% 44%;
+      }
+      50% {
+        background-position: 9% 7%, 91% 12%, 88% 92%, 54% 51%;
+      }
+      100% {
+        background-position: 4% 13%, 96% 4%, 82% 86%, 62% 56%;
+      }
+    }
+
+    @keyframes float-up {
+      0% {
+        opacity: 0;
+        transform: translate3d(0, 0, 0) scale(0.7) rotate(0);
+      }
+      14% {
+        opacity: var(--opacity);
+      }
+      82% {
+        opacity: calc(var(--opacity) * 0.8);
+      }
+      100% {
+        opacity: 0;
+        transform: translate3d(var(--drift), -120vh, 0) scale(1.05) rotate(55deg);
+      }
+    }
+
+    @keyframes orb-drift {
+      from {
+        transform: translate3d(-5%, -3%, 0) scale(0.96);
+      }
+      to {
+        transform: translate3d(13%, 11%, 0) scale(1.12);
+      }
+    }
+
+    @keyframes orb-drift-reverse {
+      from {
+        transform: translate3d(18%, -12%, 0) scale(1.08);
+      }
+      to {
+        transform: translate3d(-18%, 16%, 0) scale(0.9);
+      }
+    }
+
+    @keyframes button-glow {
+      0%,
+      100% {
+        box-shadow:
+          0 10px 24px rgba(201, 143, 141, 0.22),
+          0 0 0 0 rgba(201, 143, 141, 0),
+          inset 0 1px 0 rgba(255, 255, 255, 0.34);
+      }
+      50% {
+        box-shadow:
+          0 17px 38px rgba(201, 143, 141, 0.42),
+          0 0 0 9px rgba(201, 143, 141, 0.09),
+          0 0 26px rgba(216, 192, 143, 0.3),
+          inset 0 1px 0 rgba(255, 255, 255, 0.42);
+      }
+    }
+
+    @keyframes heart-rise {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -10%) scale(0.55) rotate(var(--rotation));
+      }
+      16% {
+        opacity: 0.95;
+      }
+      100% {
+        opacity: 0;
+        transform:
+          translate(
+            calc(-50% + var(--travel-x)),
+            calc(-210px - var(--travel-y))
+          )
+          scale(1.18)
+          rotate(calc(var(--rotation) + 24deg));
+      }
+    }
+
+    @media (max-width: 640px) {
+      body {
+        line-height: 1.6;
+      }
+
+      .page-shell {
+        padding: 12px;
+      }
+
+      .wedding-card {
+        border-radius: 30px;
+      }
+
+      .wedding-card::before {
+        inset: 9px;
+        border-radius: 23px;
+      }
+
+      .card-content {
+        padding: 60px 23px 48px;
+      }
+
+      .botanical {
+        width: 145px;
+        opacity: 0.25;
+      }
+
+      .botanical--left {
+        top: -8px;
+        left: -49px;
+      }
+
+      .botanical--right {
+        right: -49px;
+        bottom: -5px;
+      }
+
+      .monogram {
+        width: 61px;
+        height: 61px;
+        margin-bottom: 22px;
+        font-size: 1.08rem;
+      }
+
+      .monogram::before,
+      .monogram::after {
+        width: 20px;
+      }
+
+      .eyebrow {
+        letter-spacing: 0.23em;
+      }
+
+      h1 {
+        font-size: clamp(3.25rem, 17vw, 5.1rem);
+        line-height: 0.94;
+      }
+
+      h1 .name {
+        display: block;
+      }
+
+      h1 .ampersand {
+        margin: 0.08em 0;
+      }
+
+      .headline {
+        margin-top: 27px;
+      }
+
+      .divider {
+        margin: 24px 0;
+      }
+
+      .wish-details,
+      .wish-button {
+        width: min(100%, 310px);
+      }
+
+      .wish-details {
+        margin-top: 6px;
+      }
+
+      .wish-details[open] .wish-reveal {
+        margin-top: 27px;
+      }
+
+      .wish-note {
+        border-radius: 20px;
+      }
+    }
+
+    /* Respektiert die Systemeinstellung "Bewegung reduzieren". */
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+
+      .fade-up {
+        opacity: 1;
+        transform: none;
+      }
+
+      .particles {
+        display: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="ambient-orb ambient-orb--one" aria-hidden="true"></div>
+  <div class="ambient-orb ambient-orb--two" aria-hidden="true"></div>
+  <div class="ambient-orb ambient-orb--three" aria-hidden="true"></div>
+  <div class="particles" id="particles" aria-hidden="true"></div>
+
+  <main class="page-shell">
+    <article class="wedding-card" aria-labelledby="couple-names">
+      <div class="card-content">
+        <!-- Dezente botanische Illustration: vollständig in dieser HTML-Datei. -->
+        <svg class="botanical botanical--left" viewBox="0 0 260 300" fill="none" aria-hidden="true">
+          <path d="M30 286C63 226 75 164 74 62" stroke="currentColor" stroke-width="1.3"/>
+          <path d="M73 103C45 89 28 64 25 37C51 42 69 65 73 103Z" stroke="currentColor" stroke-width="1.1"/>
+          <path d="M74 142C102 123 117 94 114 65C88 75 74 104 74 142Z" stroke="currentColor" stroke-width="1.1"/>
+          <path d="M66 184C37 174 17 151 10 123C38 124 60 147 66 184Z" stroke="currentColor" stroke-width="1.1"/>
+          <path d="M55 225C82 211 101 186 104 158C77 163 59 190 55 225Z" stroke="currentColor" stroke-width="1.1"/>
+          <path d="M42 263C20 256 4 239 0 217C22 220 39 239 42 263Z" stroke="currentColor" stroke-width="1.1"/>
+          <circle cx="74" cy="60" r="3.5" fill="currentColor"/>
+          <circle cx="106" cy="67" r="2.6" fill="currentColor"/>
+          <circle cx="12" cy="122" r="2.8" fill="currentColor"/>
+        </svg>
+
+        <svg class="botanical botanical--right" viewBox="0 0 260 300" fill="none" aria-hidden="true">
+          <path d="M30 286C63 226 75 164 74 62" stroke="currentColor" stroke-width="1.3"/>
+          <path d="M73 103C45 89 28 64 25 37C51 42 69 65 73 103Z" stroke="currentColor" stroke-width="1.1"/>
+          <path d="M74 142C102 123 117 94 114 65C88 75 74 104 74 142Z" stroke="currentColor" stroke-width="1.1"/>
+          <path d="M66 184C37 174 17 151 10 123C38 124 60 147 66 184Z" stroke="currentColor" stroke-width="1.1"/>
+          <path d="M55 225C82 211 101 186 104 158C77 163 59 190 55 225Z" stroke="currentColor" stroke-width="1.1"/>
+          <path d="M42 263C20 256 4 239 0 217C22 220 39 239 42 263Z" stroke="currentColor" stroke-width="1.1"/>
+          <circle cx="74" cy="60" r="3.5" fill="currentColor"/>
+          <circle cx="106" cy="67" r="2.6" fill="currentColor"/>
+          <circle cx="12" cy="122" r="2.8" fill="currentColor"/>
+        </svg>
+
+        <!-- NAMEN: Hier können Initialen und Namen geändert werden. -->
+        <div class="monogram fade-up" style="--enter-delay: 120ms" aria-hidden="true">J · M</div>
+        <h1 id="couple-names" class="fade-up" style="--enter-delay: 340ms">
+          <span class="name">Joline</span>
+          <span class="ampersand">&amp;</span>
+          <span class="name">Marvin</span>
+        </h1>
+
+        <h2 class="headline fade-up" style="--enter-delay: 500ms">
+          Alles Liebe zu eurer Hochzeit
+        </h2>
+
+        <div class="divider fade-up" style="--enter-delay: 610ms" aria-hidden="true">
+          <span>♡</span>
+        </div>
+
+        <details class="wish-details fade-up" id="wishDetails" style="--enter-delay: 700ms">
+          <summary
+            class="wish-button"
+            id="wishButton"
+            aria-controls="personalWish"
+          >
+            Unsere Wünsche für euch
+            <span class="button-heart" aria-hidden="true">♡</span>
+          </summary>
+
+          <!-- PERSÖNLICHER WUNSCH: Dieser Text erscheint nach dem Klick. -->
+          <div class="wish-reveal" id="personalWish">
+            <div class="wish-reveal__inner">
+              <blockquote class="wish-note">
+                Von Herzen wünschen wir euch eine Ehe voller Liebe, Vertrauen und
+                Leichtigkeit. Mögen euch kleine Glücksmomente ebenso begleiten wie
+                große Träume und gemeinsame Abenteuer. Bewahrt euch euren Humor,
+                eure Neugier aufeinander und entscheidet euch immer wieder
+                füreinander – an sonnigen Tagen und besonders dann, wenn das Leben
+                leiser wird. Möge der andere für euch immer ein Zuhause bleiben.
+                <strong>Auf euch und auf alles, was vor euch liegt.</strong>
+              </blockquote>
+              <!-- ABSENDER: Bei Bedarf durch Namen ersetzen. -->
+              <p class="card-signoff">Ramona und Dina</p>
+            </div>
+          </div>
+        </details>
+      </div>
+    </article>
+  </main>
+
+  <script>
+    /* ================================================================
+       RUHIGE HINTERGRUNDANIMATION
+       Anzahl und Art der Partikel können hier angepasst werden.
+       ================================================================ */
+    const particlesContainer = document.getElementById("particles");
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    function createBackgroundParticles() {
+      if (reduceMotion) return;
+
+      const particleCount = window.innerWidth < 640 ? 17 : 28;
+
+      for (let index = 0; index < particleCount; index += 1) {
+        const particle = document.createElement("span");
+        const isHeart = index % 5 === 0;
+
+        particle.className = isHeart ? "particle particle--heart" : "particle";
+        particle.style.setProperty("--x", `${Math.random() * 100}%`);
+        particle.style.setProperty("--size", `${isHeart ? 12 + Math.random() * 12 : 2 + Math.random() * 4}px`);
+        particle.style.setProperty("--duration", `${13 + Math.random() * 14}s`);
+        particle.style.setProperty("--delay", `${-Math.random() * 22}s`);
+        particle.style.setProperty("--drift", `${-55 + Math.random() * 110}px`);
+        particle.style.setProperty("--opacity", `${0.2 + Math.random() * 0.4}`);
+        particlesContainer.appendChild(particle);
+      }
+    }
+
+    /* ================================================================
+       INTERAKTION: Wunsch öffnen und kleine Herzen aufsteigen lassen.
+       ================================================================ */
+    const wishButton = document.getElementById("wishButton");
+    const heartColors = ["#c98f8d", "#d8c08f", "#e7c3bf", "#b89559"];
+
+    function releaseHearts() {
+      if (reduceMotion) return;
+
+      const buttonRect = wishButton.getBoundingClientRect();
+      const centerX = buttonRect.left + buttonRect.width / 2;
+      const centerY = buttonRect.top + buttonRect.height / 2;
+
+      for (let index = 0; index < 16; index += 1) {
+        const heart = document.createElement("span");
+        heart.className = "heart-burst";
+        heart.textContent = index % 3 === 0 ? "♥" : "♡";
+        heart.setAttribute("aria-hidden", "true");
+        heart.style.setProperty("--left", `${centerX + (-35 + Math.random() * 70)}px`);
+        heart.style.setProperty("--top", `${centerY + (-6 + Math.random() * 18)}px`);
+        heart.style.setProperty("--heart-size", `${13 + Math.random() * 15}px`);
+        heart.style.setProperty("--heart-color", heartColors[index % heartColors.length]);
+        heart.style.setProperty("--travel-x", `${-95 + Math.random() * 190}px`);
+        heart.style.setProperty("--travel-y", `${Math.random() * 100}px`);
+        heart.style.setProperty("--rotation", `${-25 + Math.random() * 50}deg`);
+        heart.style.setProperty("--heart-duration", `${1.7 + Math.random() * 0.8}s`);
+
+        document.body.appendChild(heart);
+        heart.addEventListener("animationend", () => heart.remove(), { once: true });
+      }
+    }
+
+    wishButton.addEventListener("click", releaseHearts);
+
+    createBackgroundParticles();
+  </script>
+</body>
+</html>
